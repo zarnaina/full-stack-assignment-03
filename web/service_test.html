@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TaskService Tests</title>
+</head>
+<body>
+    <h1>TaskService Testing</h1>
+    <div id="results"></div>
+
+    <script type="module">
+        import {
+            TaskService,
+            MemoryStorage,
+            loadSeed
+        } from "./taskService.js";
+
+        const output = document.getElementById("results");
+
+        function test(name, callback) {
+            try {
+                callback();
+                output.innerHTML += `<p style="color:green">PASS: ${name}</p>`;
+            } catch (error) {
+                output.innerHTML += `<p style="color:red">FAIL: ${name} - ${error.message}</p>`;
+            }
+        }
+
+        localStorage.setItem("taskboard.token", JSON.stringify({
+            value: "test-token",
+            userId: "1",
+            expiresAt: Date.now() + 3600000
+        }));
+
+        const service = new TaskService(new MemoryStorage(), {
+            maxTasks: 3
+        });
+
+        test("Get all tasks", () => {
+            if (service.getAll().length !== 0) throw new Error("Expected empty array");
+        });
+
+        test("Add a task", () => {
+            service.add({ title: "Study HTML", priority: "high" });
+            if (service.getAll().length !== 1) throw new Error("Add failed");
+        });
+
+        test("Get task by ID", () => {
+            const task = service.getAll()[0];
+            if (service.getById(task.id) !== task) throw new Error("Task mismatch");
+        });
+
+        test("Update task", () => {
+            const task = service.getAll()[0];
+            service.update(task.id, { done: true });
+            if (!service.getAll()[0].done) throw new Error("Update failed");
+        });
+
+        test("Delete task", () => {
+            const task = service.getAll()[0];
+            service.remove(task.id);
+            if (service.getAll().length !== 0) throw new Error("Delete failed");
+        });
+
+        test("Not found error", () => {
+            try {
+                service.getById(999999);
+                throw new Error("NotFoundError was not thrown");
+            } catch (error) {
+                if (error.name !== "NotFoundError") throw error;
+            }
+        });
+
+        test("Validation error", () => {
+            try {
+                service.add({ title: "AB", priority: "high" });
+                throw new Error("ValidationError was not thrown");
+            } catch (error) {
+                if (error.name !== "ValidationError") throw error;
+            }
+        });
+
+        test("Maximum task limit", () => {
+            service.add({ title: "Task One", priority: "low" });
+            service.add({ title: "Task Two", priority: "medium" });
+
+            try {
+                service.add({ title: "Task Three", priority: "high" });
+                throw new Error("Maximum limit was not enforced");
+            } catch (error) {
+                if (error.message !== "Maximum task limit reached") throw error;
+            }
+        });
+
+        async function testSeed() {
+            const seedService = new TaskService(new MemoryStorage());
+
+            try {
+                await loadSeed(seedService, "./tasks.json");
+
+                if (seedService.getAll().length === 5) {
+                    output.innerHTML += '<p style="color:green">PASS: Load seed data</p>';
+                } else {
+                    throw new Error("Expected five seed tasks");
+                }
+            } catch (error) {
+                output.innerHTML += `<p style="color:red">FAIL: Load seed data - ${error.message}</p>`;
+            }
+        }
+
+        testSeed();
+    </script>
+</body>
+</html>

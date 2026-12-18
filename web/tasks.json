@@ -1,0 +1,28 @@
+
+[
+    {
+        "title": "Complete HTML Assignment",
+        "priority": "high",
+        "done": false
+    },
+    {
+        "title": "Study JavaScript",
+        "priority": "medium",
+        "done": false
+    },
+    {
+        "title": "Practice React",
+        "priority": "high",
+        "done": true
+    },
+    {
+        "title": "Read Computer Science Notes",
+        "priority": "low",
+        "done": false
+    },
+    {
+        "title": "Complete Lab Work",
+        "priority": "medium",
+        "done": true
+    }
+]
